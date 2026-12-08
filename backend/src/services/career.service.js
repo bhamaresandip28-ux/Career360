@@ -186,7 +186,7 @@ async function computeReadinessScore(studentId, targetRoleId = null) {
   let projectScore = 0;
   if (projects.length > 0) {
     projectScore = Math.min(12, projects.length * 6);
-    const hasLiveDemo = projects.some((p) => p.demoUrl && p.demoUrl.trim().length > 0);
+    const hasLiveDemo = projects.some((p) => p.liveUrl && p.liveUrl.trim().length > 0);
     const hasGithub = projects.some((p) => p.githubUrl && p.githubUrl.trim().length > 0);
     if (hasLiveDemo) projectScore += 4;
     if (hasGithub) projectScore += 4;

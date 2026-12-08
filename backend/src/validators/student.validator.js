@@ -122,7 +122,15 @@ const updateCareerPreferenceSchema = z.object({
   careerGoals:       z.string().max(1000).optional(),
 });
 
+// ─── Departments ──────────────────────────────────────────────────────────────
+const createDepartmentSchema = z.object({
+  name:        z.string({ required_error: 'Department name is required.' }).trim().min(2).max(100),
+  code:        z.string({ required_error: 'Department code is required.' }).trim().min(2).max(20).transform((s) => s.toUpperCase()),
+  description: z.string().trim().max(500).optional(),
+});
+
 module.exports = {
+  createDepartmentSchema,
   updateProfileSchema,
   createSkillSchema,
   updateSkillSchema,

@@ -3,8 +3,10 @@
  * Loads environment variables then starts the HTTP server.
  */
 
+const path = require('path');
 const dotenv = require('dotenv');
-dotenv.config({ path: require('path').resolve(__dirname, '../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const app = require('./app');
 const { env } = require('./config/env');

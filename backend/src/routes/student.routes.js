@@ -16,11 +16,11 @@ router.use(authenticate);
 
 // ─── Public reference data (any authenticated user) ───────────────────────────
 router.get ('/departments',                        ctrl.getDepartments);
-router.post('/departments',                        authorize('ADMIN'), ctrl.createDepartment);
+router.post('/departments',                        authorize('ADMIN'), validate(v.createDepartmentSchema), ctrl.createDepartment);
 router.get ('/departments/:departmentId/batches',  ctrl.getBatches);
 
-// ─── Staff routes (Faculty & Admin) ───────────────────────────────────────────
-router.get('/roster', authorize('FACULTY', 'ADMIN'), ctrl.getRoster);
+// ─── Staff routes (Faculty, Placement Coordinator & Admin) ────────────────────
+router.get('/roster', authorize('FACULTY', 'ADMIN', 'PLACEMENT_COORDINATOR'), ctrl.getRoster);
 
 // ─── Student-only routes ──────────────────────────────────────────────────────
 router.use(authorize('STUDENT'));

@@ -62,15 +62,17 @@ async function createJob(data) {
 }
 
 // ─── Eligibility Engine ───────────────────────────────────────────────────────
-async function evaluateEligibility(studentId, eligibilityRule) {
+async function evaluateEligibility(studentId, eligibilityRule, preloadedProfile) {
   if (!eligibilityRule) {
     return { isEligible: true, reasons: [], checks: [] };
   }
 
-  const profile = await prisma.studentProfile.findUnique({
-    where: { userId: studentId },
-    include: { department: true, batch: true },
-  });
+  const profile = preloadedProfile !== undefined
+    ? preloadedProfile
+    : await prisma.studentProfile.findUnique({
+        where: { userId: studentId },
+        include: { department: true, batch: true },
+      });
 
   const reasons = [];
   const checks  = [];
@@ -147,17 +149,23 @@ async function getDrives(userId, role) {
     },
   });
 
-  // If student, compute eligibility and application status for each drive
+  // If student, compute eligibility and application status for each drive without N+1 queries
   if (role === 'STUDENT' && userId) {
-    const studentApps = await prisma.application.findMany({
-      where: { studentId: userId },
-      select: { driveId: true, status: true, id: true },
-    });
+    const [studentApps, profile] = await Promise.all([
+      prisma.application.findMany({
+        where: { studentId: userId },
+        select: { driveId: true, status: true, id: true },
+      }),
+      prisma.studentProfile.findUnique({
+        where: { userId },
+        include: { department: true, batch: true },
+      }),
+    ]);
     const appMap = new Map(studentApps.map(a => [a.driveId, a]));
 
     const enrichedDrives = await Promise.all(
       drives.map(async (drive) => {
-        const evalResult = await evaluateEligibility(userId, drive.eligibilityRule);
+        const evalResult = await evaluateEligibility(userId, drive.eligibilityRule, profile);
         const userApp = appMap.get(drive.id) || null;
         return {
           ...drive,

@@ -19,6 +19,14 @@ const getAuditLogs = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+const getAuditStats = async (req, res, next) => {
+  try {
+    const stats = await auditService.getAuditStats();
+    sendSuccess(res, stats, 'Audit statistics fetched successfully.');
+  } catch (e) { next(e); }
+};
+
 module.exports = {
   getAuditLogs,
+  getAuditStats,
 };

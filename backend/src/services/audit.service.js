@@ -72,7 +72,30 @@ async function getAuditLogs({ action, entityType, userId, limit = 50, offset = 0
   };
 }
 
+async function getAuditStats() {
+  const [totalEvents, distinctActors, topActions] = await Promise.all([
+    prisma.auditLog.count(),
+    prisma.auditLog.groupBy({
+      by: ['userId'],
+      where: { userId: { not: null } },
+    }),
+    prisma.auditLog.groupBy({
+      by: ['action'],
+      _count: { id: true },
+      orderBy: { _count: { id: 'desc' } },
+      take: 5,
+    }),
+  ]);
+
+  return {
+    totalEvents,
+    uniqueUsers: distinctActors.length,
+    topActions,
+  };
+}
+
 module.exports = {
   recordAudit,
   getAuditLogs,
+  getAuditStats,
 };

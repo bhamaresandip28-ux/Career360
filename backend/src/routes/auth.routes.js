@@ -23,8 +23,7 @@ const router = express.Router();
 const isDev = process.env.NODE_ENV !== 'production';
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: isDev ? 10000 : 20,
-  skip: () => isDev,
+  max: isDev ? 500 : 20,
   standardHeaders: true,
   legacyHeaders:   false,
   message: {

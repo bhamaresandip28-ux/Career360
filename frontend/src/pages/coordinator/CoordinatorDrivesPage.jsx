@@ -36,8 +36,8 @@ export default function CoordinatorDrivesPage() {
     setLoading(true);
     try {
       const [drivesRes, compRes] = await Promise.all([getDrives(), getCompanies()]);
-      setDrives(drivesRes.data?.data || []);
-      setCompanies(compRes.data?.data || []);
+      setDrives(drivesRes.data?.data?.drives || []);
+      setCompanies(compRes.data?.data?.companies || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,7 +54,7 @@ export default function CoordinatorDrivesPage() {
     if (companyId) {
       try {
         const res = await getJobs(companyId);
-        setJobs(res.data?.data || []);
+        setJobs(res.data?.data?.jobs || []);
       } catch (err) {
         console.error(err);
       }

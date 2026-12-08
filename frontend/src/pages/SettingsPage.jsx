@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import Card from '../components/ui/Card';
@@ -25,12 +25,38 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
 
-  const [notificationPrefs, setNotificationPrefs] = useState({
-    drives: true,
-    interviews: true,
-    academics: true,
-    system: true,
+  const PREFS_KEY = `career360_notif_prefs_${currentUser?.id || 'default'}`;
+
+  const [notificationPrefs, setNotificationPrefs] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PREFS_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return {
+      drives: true,
+      interviews: true,
+      academics: true,
+      system: true,
+    };
   });
+  const [prefsSavedMsg, setPrefsSavedMsg] = useState('');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PREFS_KEY);
+      if (saved) setNotificationPrefs(JSON.parse(saved));
+    } catch { /* ignore */ }
+  }, [PREFS_KEY]);
+
+  const handleTogglePref = (key, checked) => {
+    const updated = { ...notificationPrefs, [key]: checked };
+    setNotificationPrefs(updated);
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(updated));
+      setPrefsSavedMsg('Notification preferences saved.');
+      setTimeout(() => setPrefsSavedMsg(''), 2500);
+    } catch { /* ignore */ }
+  };
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
@@ -41,8 +67,8 @@ export default function SettingsPage() {
       return;
     }
 
-    if (passwords.newPassword.length < 8) {
-      setMsg({ type: 'error', text: 'New password must be at least 8 characters long.' });
+    if (passwords.newPassword.length < 8 || !/[a-zA-Z]/.test(passwords.newPassword) || !/[0-9]/.test(passwords.newPassword)) {
+      setMsg({ type: 'error', text: 'New password must be at least 8 characters and include a letter and a number.' });
       return;
     }
 
@@ -60,7 +86,7 @@ export default function SettingsPage() {
       setMsg({ type: 'success', text: 'Password successfully updated!' });
       setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
-      const errorMsg = err.response?.data?.error?.message || 'Failed to update password.';
+      const errorMsg = err.response?.data?.error?.message || err.message || 'Failed to update password.';
       setMsg({ type: 'error', text: errorMsg });
     } finally {
       setLoading(false);
@@ -184,9 +210,14 @@ export default function SettingsPage() {
           <Bell className="w-4 h-4 text-[#0A4174]" />
           Notification Channels
         </h2>
-        <p className="text-xs text-slate-500 mb-4">
-          Control which system events trigger in-app bell notifications.
-        </p>
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-xs text-slate-500">
+            Control which system events trigger in-app bell notifications.
+          </p>
+          {prefsSavedMsg && (
+            <span className="text-xs font-medium text-emerald-700">{prefsSavedMsg}</span>
+          )}
+        </div>
 
         <div className="space-y-3">
           {[
@@ -201,9 +232,10 @@ export default function SettingsPage() {
                 <p className="text-[11px] text-slate-500">{item.desc}</p>
               </div>
               <input
+                aria-label={item.label}
                 type="checkbox"
                 checked={notificationPrefs[item.key]}
-                onChange={(e) => setNotificationPrefs({ ...notificationPrefs, [item.key]: e.target.checked })}
+                onChange={(e) => handleTogglePref(item.key, e.target.checked)}
                 className="w-4 h-4 rounded text-[#0A4174] focus:ring-[#0A4174] border-slate-300"
               />
             </div>

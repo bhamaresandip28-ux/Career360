@@ -72,19 +72,19 @@ export default function AdminAuditPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-surface-900 to-surface-850 p-6 rounded-2xl border border-white/10 shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-[#BDD8E9]/70 shadow-sm">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Shield className="w-6 h-6 text-danger-500" />
-            Security & Operational Audit Trail
+          <h1 className="text-2xl font-bold text-[#001D39] tracking-tight flex items-center gap-2">
+            <Shield className="w-6 h-6 text-[#0A4174]" />
+            Security &amp; Operational Audit Trail
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-slate-500 text-sm mt-1">
             Immutable system event log for security auditing, compliance, and user action tracking.
           </p>
         </div>
 
         <Button
-          variant="secondary"
+          variant="primary"
           size="sm"
           onClick={() => {
             fetchStats();
@@ -100,42 +100,42 @@ export default function AdminAuditPage() {
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card className="p-5 bg-gradient-to-br from-surface-900 to-surface-850 border-white/10">
+          <Card className="p-5 bg-white border-[#BDD8E9]/70 shadow-sm">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-xs text-slate-400 font-medium">Total Logged Events</p>
-                <h3 className="text-3xl font-extrabold text-white mt-1 font-mono">
+                <p className="text-xs text-slate-500 font-medium">Total Logged Events</p>
+                <h3 className="text-3xl font-extrabold text-[#001D39] mt-1 font-mono">
                   {stats.totalEvents}
                 </h3>
               </div>
-              <div className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
                 <Activity className="w-5 h-5" />
               </div>
             </div>
           </Card>
 
-          <Card className="p-5 bg-gradient-to-br from-surface-900 to-surface-850 border-white/10">
+          <Card className="p-5 bg-white border-[#BDD8E9]/70 shadow-sm">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-xs text-slate-400 font-medium">Unique Tracked Actors</p>
-                <h3 className="text-3xl font-extrabold text-white mt-1 font-mono">
+                <p className="text-xs text-slate-500 font-medium">Unique Tracked Actors</p>
+                <h3 className="text-3xl font-extrabold text-[#001D39] mt-1 font-mono">
                   {stats.uniqueUsers}
                 </h3>
               </div>
-              <div className="p-3 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-400">
+              <div className="p-3 rounded-xl bg-[#E1EFF8] border border-[#BDD8E9] text-[#0A4174]">
                 <UserCheck className="w-5 h-5" />
               </div>
             </div>
           </Card>
 
-          <Card className="p-5 bg-gradient-to-br from-surface-900 to-surface-850 border-white/10">
+          <Card className="p-5 bg-white border-[#BDD8E9]/70 shadow-sm">
             <div>
-              <p className="text-xs text-slate-400 font-medium mb-1.5">Top Event Categories</p>
+              <p className="text-xs text-slate-500 font-medium mb-1.5">Top Event Categories</p>
               <div className="flex flex-wrap gap-1.5">
                 {stats.topActions?.slice(0, 3).map((act, i) => (
                   <span
                     key={i}
-                    className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-surface-800 text-slate-300 border border-white/10"
+                    className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#F4F7FB] text-[#001D39] border border-[#BDD8E9]"
                   >
                     {act.action}: {act._count.id}
                   </span>
@@ -147,35 +147,37 @@ export default function AdminAuditPage() {
       )}
 
       {/* Filter Controls */}
-      <Card className="p-4 flex flex-wrap items-center gap-4">
+      <Card className="p-4 flex flex-wrap items-center gap-4 bg-white border-[#BDD8E9]/70">
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <span className="text-xs font-semibold text-slate-300 uppercase">Filters:</span>
+          <Filter className="w-4 h-4 text-[#49769F]" />
+          <span className="text-xs font-semibold text-[#001D39] uppercase">Filters:</span>
         </div>
 
         <select
+          aria-label="Filter by action type"
           value={selectedAction}
           onChange={(e) => {
             setSelectedAction(e.target.value);
             setPage(1);
           }}
-          className="bg-surface-800 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-[#001D39] focus:outline-none focus:ring-2 focus:ring-[#0A4174]/20 focus:border-[#0A4174]"
         >
           <option value="">All Action Types</option>
           <option value="AUTH_LOGIN">AUTH_LOGIN</option>
-          <option value="ELIGIBILITY_OVERRIDE">ELIGIBILITY_OVERRIDE</option>
-          <option value="OFFER_EXTENDED">OFFER_EXTENDED</option>
-          <option value="ROUND_RESULT_PUBLISHED">ROUND_RESULT_PUBLISHED</option>
-          <option value="NOTIFICATION_DISPATCH">NOTIFICATION_DISPATCH</option>
+          <option value="AUTH_REGISTER">AUTH_REGISTER</option>
+          <option value="AUTH_LOGOUT">AUTH_LOGOUT</option>
+          <option value="PROFILE_UPDATE">PROFILE_UPDATE</option>
+          <option value="ACADEMIC_RECORD_UPDATE">ACADEMIC_RECORD_UPDATE</option>
         </select>
 
         <select
+          aria-label="Filter by actor role"
           value={selectedRole}
           onChange={(e) => {
             setSelectedRole(e.target.value);
             setPage(1);
           }}
-          className="bg-surface-800 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-[#001D39] focus:outline-none focus:ring-2 focus:ring-[#0A4174]/20 focus:border-[#0A4174]"
         >
           <option value="">All Actor Roles</option>
           <option value="STUDENT">STUDENT</option>
@@ -246,11 +248,11 @@ export default function AdminAuditPage() {
                         <span className="text-slate-500 italic">System Process</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-300">
-                      {log.entity ? (
+                    <td className="py-3 px-4 font-mono text-[#001D39]">
+                      {(log.entityType || log.entity) ? (
                         <span>
-                          {log.entity}
-                          {log.entityId && <span className="text-slate-500 text-[10px] block">#{log.entityId.slice(0, 10)}</span>}
+                          {log.entityType || log.entity}
+                          {log.entityId && <span className="text-slate-400 text-[10px] block">#{log.entityId.slice(0, 10)}</span>}
                         </span>
                       ) : (
                         '—'

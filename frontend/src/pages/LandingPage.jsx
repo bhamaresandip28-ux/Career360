@@ -17,7 +17,7 @@ export default function LandingPage() {
   };
 
   const handleExploreInsights = () => {
-    navigate('/student/insights');
+    navigate(isAuthenticated ? '/student/insights' : '/insights');
   };
 
   return (

@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate, useRouteError } from 'react-router-dom';
 
 // Guards
 import ProtectedRoute, { PublicOnlyRoute } from '../components/guards/ProtectedRoute';
@@ -70,20 +70,43 @@ function DashboardRedirect() {
   return <Navigate to={dest} replace />;
 }
 
+// ─── Route Error Boundary ─────────────────────────────────────────────────────
+function RouteErrorFallback() {
+  const err = useRouteError();
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white border border-[#BDD8E9] rounded-2xl p-6 text-center shadow-sm">
+        <h2 className="text-lg font-bold text-[#001D39] mb-2">Something went wrong</h2>
+        <p className="text-xs text-slate-600 mb-4">
+          {err?.message || 'An unexpected rendering error occurred while loading this view.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-xl bg-[#0A4174] text-white text-xs font-semibold hover:bg-[#001D39] transition-colors"
+        >
+          Reload Page
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Router ───────────────────────────────────────────────────────────────────
 const router = createBrowserRouter([
 
   // ── Public ──────────────────────────────────────────────────────────────────
-  { path: '/',          element: <LandingPage /> },
-  { path: '/login',     element: <PublicOnlyRoute><LoginPage /></PublicOnlyRoute> },
-  { path: '/register',  element: <PublicOnlyRoute><RegisterPage /></PublicOnlyRoute> },
-  { path: '/dashboard', element: <DashboardRedirect /> },
-  { path: '/insights',  element: <PlacementInsightsPage /> },
+  { path: '/',          element: <LandingPage />, errorElement: <RouteErrorFallback /> },
+  { path: '/login',     element: <PublicOnlyRoute><LoginPage /></PublicOnlyRoute>, errorElement: <RouteErrorFallback /> },
+  { path: '/register',  element: <PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>, errorElement: <RouteErrorFallback /> },
+  { path: '/dashboard', element: <DashboardRedirect />, errorElement: <RouteErrorFallback /> },
+  { path: '/insights',  element: <PlacementInsightsPage />, errorElement: <RouteErrorFallback /> },
 
   // ── Student routes ──────────────────────────────────────────────────────────
   {
     path: '/student',
     element: <ProtectedRoute allowedRoles={['STUDENT']}><StudentLayout /></ProtectedRoute>,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard',      element: <StudentDashboard /> },
@@ -109,6 +132,7 @@ const router = createBrowserRouter([
   {
     path: '/faculty',
     element: <ProtectedRoute allowedRoles={['FACULTY']}><FacultyLayout /></ProtectedRoute>,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard',     element: <FacultyDashboard /> },
@@ -127,6 +151,7 @@ const router = createBrowserRouter([
   {
     path: '/coordinator',
     element: <ProtectedRoute allowedRoles={['PLACEMENT_COORDINATOR']}><CoordinatorLayout /></ProtectedRoute>,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard',    element: <CoordinatorDashboard /> },
@@ -148,6 +173,7 @@ const router = createBrowserRouter([
   {
     path: '/admin',
     element: <ProtectedRoute allowedRoles={['ADMIN']}><AdminLayout /></ProtectedRoute>,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard',    element: <AdminDashboard /> },

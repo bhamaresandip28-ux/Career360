@@ -332,9 +332,7 @@ async function compareStudentWithHistorical(studentId, targetRole = 'Full Stack 
     prisma.targetRole.findFirst({
       where: { name: { contains: targetRole, mode: 'insensitive' } },
       include: {
-        roleSkills: {
-          include: { skill: true },
-        },
+        roleSkills: true,
       },
     }),
     getSkillsOfPlacedStudents({ role: targetRole }),
@@ -343,9 +341,9 @@ async function compareStudentWithHistorical(studentId, targetRole = 'Full Stack 
   const studentSkills = (student?.skills || []).map((s) => s.name.toLowerCase());
   const benchmarkSkills = targetRoleDoc
     ? targetRoleDoc.roleSkills.map((rs) => ({
-        name: rs.skill.name,
+        name: rs.name,
         importance: rs.importance,
-        category: rs.skill.category,
+        category: rs.category,
       }))
     : [
         { name: 'JavaScript', importance: 'CRITICAL', category: 'PROGRAMMING' },

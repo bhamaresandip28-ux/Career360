@@ -18,8 +18,12 @@ const notFound         = require('./middleware/notFound');
 const errorHandler     = require('./middleware/errorHandler');
 const apiRoutes        = require('./routes/index');
 const logger           = require('./utils/logger');
+const AppError         = require('./utils/AppError');
 
 const app = express();
+
+// Trust Vercel / reverse-proxy headers for accurate client IP & rate limiting
+app.set('trust proxy', 1);
 
 // ─── Security ─────────────────────────────────────────────────────────────────
 app.use(helmet());
@@ -35,14 +39,23 @@ const corsOptions = {
 
     const allowed = [
       env.FRONTEND_URL,
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : null,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
       'http://localhost:5173',
+      'http://127.0.0.1:5173',
       'http://localhost:3000',
-    ];
+      'http://127.0.0.1:3000',
+    ].filter(Boolean);
 
-    if (allowed.includes(origin)) {
+    const isLocalDevOrigin =
+      env.isDevelopment &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+    if (allowed.includes(origin) || isLocalDevOrigin) {
       return callback(null, true);
     }
-    return callback(new Error(`CORS: origin '${origin}' not allowed.`));
+    return callback(AppError.forbidden(`CORS: origin '${origin}' not allowed.`, 'CORS_FORBIDDEN'));
   },
   credentials: true,
   methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -62,8 +75,7 @@ app.use(requestLogger);
 // ─── Rate limiting ────────────────────────────────────────────────────────────
 const limiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
-  max:      env.isDevelopment ? 50000 : env.RATE_LIMIT_MAX,
-  skip:     () => env.isDevelopment,
+  max:      env.isDevelopment ? 5000 : env.RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders:   false,
   message: {

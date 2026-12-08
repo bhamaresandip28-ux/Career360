@@ -34,8 +34,8 @@ router.get  ('/applications',             authorize('ADMIN', 'PLACEMENT_COORDINA
 router.get  ('/drives/:id/applications', authorize('ADMIN', 'PLACEMENT_COORDINATOR'),                                    ctrl.getDriveApplications);
 router.patch('/applications/:id/status', authorize('ADMIN', 'PLACEMENT_COORDINATOR'), validate(v.updateApplicationStatusSchema), ctrl.updateApplicationStatus);
 
-router.post ('/rounds',                  authorize('ADMIN', 'PLACEMENT_COORDINATOR'), validate(v.scheduleRoundSchema),   ctrl.scheduleRound);
-router.patch('/rounds/:id',              authorize('ADMIN', 'PLACEMENT_COORDINATOR'),                                    ctrl.updateRoundStatus);
+router.post ('/rounds',                  authorize('ADMIN', 'PLACEMENT_COORDINATOR'), validate(v.scheduleRoundSchema),      ctrl.scheduleRound);
+router.patch('/rounds/:id',              authorize('ADMIN', 'PLACEMENT_COORDINATOR'), validate(v.updateRoundStatusSchema),  ctrl.updateRoundStatus);
 
 // ─── Placement Outcomes ───────────────────────────────────────────────────────
 router.get ('/outcomes', ctrl.getOutcomes);

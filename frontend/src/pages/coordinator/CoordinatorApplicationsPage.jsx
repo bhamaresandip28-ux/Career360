@@ -39,7 +39,7 @@ export default function CoordinatorApplicationsPage() {
         getDrives(),
       ]);
       setApplications(appsRes.data?.data?.applications || []);
-      setDrives(drivesRes.data?.data || []);
+      setDrives(drivesRes.data?.data?.drives || []);
     } catch (err) {
       console.error(err);
     } finally {

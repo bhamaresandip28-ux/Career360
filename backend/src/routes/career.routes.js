@@ -5,10 +5,12 @@
 const router       = require('express').Router();
 const ctrl         = require('../controllers/career.controller');
 const authenticate = require('../middleware/authenticate');
+const authorize    = require('../middleware/authorize');
 const validate     = require('../middleware/validate');
 const v            = require('../validators/career.validator');
 
 router.use(authenticate);
+router.use(authorize('STUDENT'));
 
 // ─── Target Roles ─────────────────────────────────────────────────────────────
 router.get ('/roles',       ctrl.getTargetRoles);

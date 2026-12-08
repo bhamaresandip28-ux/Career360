@@ -11,7 +11,25 @@ const { sendSuccess } = require('../utils/apiResponse');
 const { prisma }   = require('../config/database');
 const AppError     = require('../utils/AppError');
 const auditService = require('../services/audit.service');
+const validate     = require('../middleware/validate');
 const bcrypt       = require('bcryptjs');
+const { z }        = require('zod');
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string({ required_error: 'Current password is required.' }).min(1, 'Current password is required.'),
+  newPassword: z
+    .string({ required_error: 'New password is required.' })
+    .min(8, 'New password must be at least 8 characters long.')
+    .max(128, 'New password must be at most 128 characters.')
+    .regex(/[a-zA-Z]/, 'New password must contain at least one letter.')
+    .regex(/[0-9]/, 'New password must contain at least one number.'),
+});
+
+const updateUserStatusSchema = z.object({
+  status: z.enum(['ACTIVE', 'INACTIVE'], {
+    errorMap: () => ({ message: 'Status must be ACTIVE or INACTIVE.' }),
+  }),
+});
 
 const router = express.Router();
 
@@ -27,15 +45,9 @@ router.get('/me', async (req, res, next) => {
 });
 
 // PATCH /api/v1/users/change-password — update account password securely
-router.patch('/change-password', async (req, res, next) => {
+router.patch('/change-password', validate(changePasswordSchema), async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!currentPassword || !newPassword) {
-      throw AppError.badRequest('Current and new passwords are required.');
-    }
-    if (newPassword.length < 8) {
-      throw AppError.badRequest('New password must be at least 8 characters long.');
-    }
 
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
     const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
@@ -47,7 +59,7 @@ router.patch('/change-password', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(newPassword, salt);
     await prisma.user.update({
       where: { id: req.user.id },
-      data: { passwordHash },
+      data: { passwordHash, refreshTokenHash: null },
     });
 
     auditService.recordAudit({
@@ -105,12 +117,9 @@ router.get('/', authorize('ADMIN'), async (req, res, next) => {
 });
 
 // PATCH /api/v1/users/:id/status — Admin update user status (ACTIVE / INACTIVE)
-router.patch('/:id/status', authorize('ADMIN'), async (req, res, next) => {
+router.patch('/:id/status', authorize('ADMIN'), validate(updateUserStatusSchema), async (req, res, next) => {
   try {
     const { status } = req.body;
-    if (!['ACTIVE', 'INACTIVE'].includes(status)) {
-      throw AppError.badRequest('Status must be ACTIVE or INACTIVE.');
-    }
 
     if (req.params.id === req.user.id) {
       throw AppError.badRequest('You cannot modify your own administrative status.');

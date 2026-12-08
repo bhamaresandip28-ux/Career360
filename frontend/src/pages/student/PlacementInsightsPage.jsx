@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -18,6 +20,7 @@ import {
 } from '../../services/placementInsights.service';
 
 export default function PlacementInsightsPage() {
+  const { isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
@@ -79,8 +82,12 @@ export default function PlacementInsightsPage() {
     loadData();
   }, [selectedYear, selectedDept, selectedRole]);
 
-  // Load benchmark comparison
+  // Load benchmark comparison (authenticated students only)
   const handleRunComparison = async (roleToCompare) => {
+    if (!isAuthenticated) {
+      setCompareData(null);
+      return;
+    }
     try {
       setComparing(true);
       const res = await compareStudentWithHistorical(roleToCompare || targetRoleForCompare);
@@ -94,8 +101,12 @@ export default function PlacementInsightsPage() {
   };
 
   useEffect(() => {
-    handleRunComparison(targetRoleForCompare);
-  }, [targetRoleForCompare]);
+    if (isAuthenticated) {
+      handleRunComparison(targetRoleForCompare);
+    } else {
+      setCompareData(null);
+    }
+  }, [targetRoleForCompare, isAuthenticated]);
 
   // Filtered companies based on search
   const filteredCompanies = useMemo(() => {
@@ -105,7 +116,10 @@ export default function PlacementInsightsPage() {
       (c) =>
         c.companyName?.toLowerCase().includes(q) ||
         c.industry?.toLowerCase().includes(q) ||
-        c.rolesHired?.some((r) => r.toLowerCase().includes(q))
+        c.jobRole?.toLowerCase().includes(q) ||
+        c.rolesHired?.some((r) => r.toLowerCase().includes(q)) ||
+        c.requiredSkills?.some((s) => s.toLowerCase().includes(q)) ||
+        c.observedSkills?.some((s) => s.toLowerCase().includes(q))
     );
   }, [companies, companySearch]);
 
@@ -288,25 +302,44 @@ export default function PlacementInsightsPage() {
 
           <div className="flex items-center gap-3">
             <select
+              aria-label="Target role for profile comparison"
               value={targetRoleForCompare}
               onChange={(e) => setTargetRoleForCompare(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-[#001D39] focus:outline-none focus:border-[#0A4174] focus:ring-2 focus:ring-[#0A4174]/20 shadow-sm"
+              disabled={!isAuthenticated}
+              className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-[#001D39] focus:outline-none focus:border-[#0A4174] focus:ring-2 focus:ring-[#0A4174]/20 shadow-sm disabled:opacity-60"
             >
               <option value="Software Development Engineer">Software Development Engineer</option>
               <option value="Full Stack Developer">Full Stack Developer</option>
               <option value="Systems Engineer">Systems &amp; Network Engineer</option>
               <option value="Data Engineer">Data Engineer</option>
             </select>
-            <Button
-              variant="primary"
-              size="sm"
-              loading={comparing}
-              onClick={() => handleRunComparison(targetRoleForCompare)}
-            >
-              Recalculate
-            </Button>
+            {isAuthenticated ? (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={comparing}
+                onClick={() => handleRunComparison(targetRoleForCompare)}
+              >
+                Recalculate
+              </Button>
+            ) : (
+              <Link to="/login">
+                <Button variant="primary" size="sm">
+                  Sign In to Compare
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
+
+        {!isAuthenticated && (
+          <div className="mt-4 p-4 bg-[#F8FAFC] rounded-xl border border-[#BDD8E9]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
+            <span>Sign in with your student account to compare your verified skills against historical cohorts.</span>
+            <Link to="/login" className="text-[#0A4174] font-semibold hover:underline flex-shrink-0">
+              Sign in →
+            </Link>
+          </div>
+        )}
 
         {compareData && (
           <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
@@ -385,25 +418,29 @@ export default function PlacementInsightsPage() {
           </div>
 
           <div className="space-y-3 mt-4 max-h-80 overflow-y-auto pr-1">
-            {placedSkills.slice(0, 10).map((item, idx) => (
-              <div key={item.name} className="space-y-1">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="text-[#001D39]">
-                    <span className="text-slate-400 mr-2 font-mono">#{idx + 1}</span>
-                    {item.name}
-                  </span>
-                  <span className="text-[#0A4174] font-mono font-semibold">
-                    {item.count} offers ({item.percentage}%)
-                  </span>
+            {placedSkills.slice(0, 10).map((item, idx) => {
+              const skillName = item.skill || item.name || 'Skill';
+              const pct = item.frequencyPercentage ?? item.percentage ?? 0;
+              return (
+                <div key={`${skillName}-${idx}`} className="space-y-1">
+                  <div className="flex justify-between text-xs font-medium">
+                    <span className="text-[#001D39]">
+                      <span className="text-slate-400 mr-2 font-mono">#{idx + 1}</span>
+                      {skillName}
+                    </span>
+                    <span className="text-[#0A4174] font-mono font-semibold">
+                      {item.count} offers ({pct}%)
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                    <div
+                      className="bg-[#0A4174] h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.min(100, pct)}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
-                  <div
-                    className="bg-[#0A4174] h-2 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(100, item.percentage * 1.5)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Card>
 
@@ -434,10 +471,27 @@ export default function PlacementInsightsPage() {
             ))}
           </div>
 
-          <div className="mt-4 p-3 bg-[#BDD8E9]/20 rounded-lg border border-[#BDD8E9] text-xs text-slate-600 flex items-center justify-between">
-            <span>📈 Avg CTC 3-Year Growth:</span>
-            <span className="text-emerald-700 font-semibold">+12.6% (20.0 LPA → 22.5 LPA)</span>
-          </div>
+          {(() => {
+            const cohortTrends = trends.filter((t) => t.year >= 2023 && t.year <= 2025);
+            const first = cohortTrends[0];
+            const last = cohortTrends[cohortTrends.length - 1];
+            const hasGrowth = first && last && first.averagePackageLpa > 0 && cohortTrends.length >= 2;
+            const growthPct = hasGrowth
+              ? (((last.averagePackageLpa - first.averagePackageLpa) / first.averagePackageLpa) * 100).toFixed(1)
+              : null;
+            return (
+              <div className="mt-4 p-3 bg-[#BDD8E9]/20 rounded-lg border border-[#BDD8E9] text-xs text-slate-600 flex items-center justify-between">
+                <span>📈 Avg CTC Multi-Year Trend:</span>
+                {hasGrowth ? (
+                  <span className={`font-semibold ${Number(growthPct) >= 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {Number(growthPct) >= 0 ? `+${growthPct}%` : `${growthPct}%`} ({first.averagePackageLpa} LPA → {last.averagePackageLpa} LPA)
+                  </span>
+                ) : (
+                  <span className="text-slate-500 font-medium">Insufficient multi-year records</span>
+                )}
+              </div>
+            );
+          })()}
         </Card>
       </div>
 
@@ -481,55 +535,58 @@ export default function PlacementInsightsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredCompanies.map((c) => (
-                  <tr key={c.companyId || c.companyName} className="hover:bg-[#BDD8E9]/15 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-[#001D39] text-sm">{c.companyName}</div>
-                      {c.location && <div className="text-[11px] text-slate-500">{c.location}</div>}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-700">
-                      <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px]">
-                        {c.industry || 'Technology'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-center font-bold text-[#001D39]">
-                      {c.placementCount}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#0A4174]">
-                      {c.averagePackageLpa} LPA
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-[#001D39]">
-                      {c.highestPackageLpa} LPA
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-wrap gap-1 max-w-xs">
-                        {c.rolesHired?.slice(0, 2).map((role) => (
-                          <span
-                            key={role}
-                            className="px-2 py-0.5 rounded text-[10px] bg-[#F8FAFC] text-slate-700 border border-slate-200 truncate"
-                          >
-                            {role}
-                          </span>
-                        ))}
-                        {c.rolesHired?.length > 2 && (
-                          <span className="text-[10px] text-slate-500 self-center">
-                            +{c.rolesHired.length - 2} more
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="text-[11px]"
-                        onClick={() => setSelectedCompanyModal(c)}
-                      >
-                        Details
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredCompanies.map((c, idx) => {
+                  const rolesList = c.rolesHired || (c.jobRole ? [c.jobRole] : []);
+                  return (
+                    <tr key={`${c.companyId || c.companyName}-${c.jobRole || idx}`} className="hover:bg-[#BDD8E9]/15 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#001D39] text-sm">{c.companyName}</div>
+                        {c.location && <div className="text-[11px] text-slate-500">{c.location}</div>}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-700">
+                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px]">
+                          {c.industry || 'Technology'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-center font-bold text-[#001D39]">
+                        {c.placementCount ?? c.studentsSelected ?? 0}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#0A4174]">
+                        {c.averagePackageLpa} LPA
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-[#001D39]">
+                        {c.highestPackageLpa} LPA
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-wrap gap-1 max-w-xs">
+                          {rolesList.slice(0, 2).map((role) => (
+                            <span
+                              key={role}
+                              className="px-2 py-0.5 rounded text-[10px] bg-[#F8FAFC] text-slate-700 border border-slate-200 truncate"
+                            >
+                              {role}
+                            </span>
+                          ))}
+                          {rolesList.length > 2 && (
+                            <span className="text-[10px] text-slate-500 self-center">
+                              +{rolesList.length - 2} more
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="text-[11px]"
+                          onClick={() => setSelectedCompanyModal(c)}
+                        >
+                          Details
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -544,103 +601,118 @@ export default function PlacementInsightsPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-          {skillCompanyData.slice(0, 8).map((sc) => (
-            <div
-              key={sc.skill}
-              className="p-3 bg-[#F8FAFC] rounded-xl border border-slate-200 hover:border-[#0A4174]/30 transition-all"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-semibold text-xs text-[#001D39] font-mono">{sc.skill}</span>
-                <span className="text-[11px] text-[#0A4174] font-medium">{sc.count} Placements</span>
-              </div>
-              <div className="text-[11px] text-slate-500">Recruiting Companies:</div>
-              <div className="flex flex-wrap gap-1 mt-1.5">
-                {sc.companies?.slice(0, 3).map((comp) => (
-                  <span
-                    key={comp}
-                    className="px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 text-slate-700"
-                  >
-                    {comp}
+          {skillCompanyData.slice(0, 8).map((sc) => {
+            const compList = sc.hiringCompanies || sc.companies || [];
+            return (
+              <div
+                key={sc.skill}
+                className="p-3 bg-[#F8FAFC] rounded-xl border border-slate-200 hover:border-[#0A4174]/30 transition-all"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-semibold text-xs text-[#001D39] font-mono">{sc.skill}</span>
+                  <span className="text-[11px] text-[#0A4174] font-medium">
+                    {sc.totalPlacements ?? sc.count ?? 0} Placements
                   </span>
-                ))}
-                {sc.companies?.length > 3 && (
-                  <span className="text-[10px] text-slate-500 self-center">
-                    +{sc.companies.length - 3}
-                  </span>
-                )}
+                </div>
+                <div className="text-[11px] text-slate-500">Recruiting Companies:</div>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {compList.slice(0, 3).map((comp) => {
+                    const compName = typeof comp === 'string' ? comp : comp.companyName;
+                    return (
+                      <span
+                        key={compName}
+                        className="px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 text-slate-700"
+                      >
+                        {compName}
+                      </span>
+                    );
+                  })}
+                  {compList.length > 3 && (
+                    <span className="text-[10px] text-slate-500 self-center">
+                      +{compList.length - 3}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
 
       {/* Company Details Modal */}
-      {selectedCompanyModal && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedCompanyModal(null)}
-          title={`${selectedCompanyModal.companyName} — Historical Placement Profile`}
-        >
-          <div className="space-y-4 text-xs text-slate-700">
-            <div className="grid grid-cols-2 gap-3 p-3 bg-[#F8FAFC] rounded-lg border border-slate-200">
-              <div>
-                <span className="text-slate-500 block">Industry</span>
-                <span className="text-[#001D39] font-medium">{selectedCompanyModal.industry || 'Software / Technology'}</span>
+      {selectedCompanyModal && (() => {
+        const modalRoles = selectedCompanyModal.rolesHired || (selectedCompanyModal.jobRole ? [selectedCompanyModal.jobRole] : []);
+        const modalSkills = selectedCompanyModal.skillsDemanded || Array.from(new Set([
+          ...(selectedCompanyModal.requiredSkills || []),
+          ...(selectedCompanyModal.observedSkills || []),
+        ]));
+        return (
+          <Modal
+            isOpen={true}
+            onClose={() => setSelectedCompanyModal(null)}
+            title={`${selectedCompanyModal.companyName} — Historical Placement Profile`}
+          >
+            <div className="space-y-4 text-xs text-slate-700">
+              <div className="grid grid-cols-2 gap-3 p-3 bg-[#F8FAFC] rounded-lg border border-slate-200">
+                <div>
+                  <span className="text-slate-500 block">Industry</span>
+                  <span className="text-[#001D39] font-medium">{selectedCompanyModal.industry || 'Software / Technology'}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Location</span>
+                  <span className="text-[#001D39] font-medium">{selectedCompanyModal.location || 'Bangalore / Pan-India'}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Avg Package Offered</span>
+                  <span className="text-[#0A4174] font-mono font-bold text-sm">{selectedCompanyModal.averagePackageLpa} LPA</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Peak Package Recorded</span>
+                  <span className="text-[#001D39] font-mono font-bold text-sm">{selectedCompanyModal.highestPackageLpa} LPA</span>
+                </div>
               </div>
-              <div>
-                <span className="text-slate-500 block">Location</span>
-                <span className="text-[#001D39] font-medium">{selectedCompanyModal.location || 'Bangalore / Pan-India'}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">Avg Package Offered</span>
-                <span className="text-[#0A4174] font-mono font-bold text-sm">{selectedCompanyModal.averagePackageLpa} LPA</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">Peak Package Recorded</span>
-                <span className="text-[#001D39] font-mono font-bold text-sm">{selectedCompanyModal.highestPackageLpa} LPA</span>
-              </div>
-            </div>
 
-            <div>
-              <h3 className="font-semibold text-[#001D39] mb-1.5">Roles Hired</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedCompanyModal.rolesHired?.map((role) => (
-                  <Badge key={role} variant="primary" size="sm">
-                    {role}
-                  </Badge>
-                ))}
+              <div>
+                <h3 className="font-semibold text-[#001D39] mb-1.5">Roles Hired</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {modalRoles.map((role) => (
+                    <Badge key={role} variant="primary" size="sm">
+                      {role}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div>
-              <h3 className="font-semibold text-[#001D39] mb-1.5">Demanded Skills</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedCompanyModal.skillsDemanded?.map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-2 py-1 rounded bg-[#F8FAFC] text-slate-700 border border-slate-200 text-xs"
+              <div>
+                <h3 className="font-semibold text-[#001D39] mb-1.5">Demanded Skills</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {modalSkills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="px-2 py-1 rounded bg-[#F8FAFC] text-slate-700 border border-slate-200 text-xs"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {selectedCompanyModal.website && (
+                <div className="pt-2">
+                  <a
+                    href={selectedCompanyModal.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#0A4174] hover:underline inline-flex items-center gap-1 text-xs font-medium"
                   >
-                    {skill}
-                  </span>
-                ))}
-              </div>
+                    Visit Official Careers Page ↗
+                  </a>
+                </div>
+              )}
             </div>
-
-            {selectedCompanyModal.website && (
-              <div className="pt-2">
-                <a
-                  href={selectedCompanyModal.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#0A4174] hover:underline inline-flex items-center gap-1 text-xs font-medium"
-                >
-                  Visit Official Careers Page ↗
-                </a>
-              </div>
-            )}
-          </div>
-        </Modal>
-      )}
+          </Modal>
+        );
+      })()}
     </div>
   );
 }

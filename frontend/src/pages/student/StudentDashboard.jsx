@@ -85,8 +85,9 @@ export default function StudentDashboard() {
   }
 
   const p = stats.profile;
-  const readinessScore = stats.careerReadiness?.readinessScore ?? stats.careerReadiness?.overallScore ?? 78;
-  const cgpaValue = stats.academic?.cgpa || p?.cgpa || 8.5;
+  const readinessScore = stats.careerReadiness?.score ?? stats.careerReadiness?.readinessScore ?? stats.careerReadiness?.overallScore ?? 0;
+  const cgpaValue = stats.academic?.cgpa ?? p?.cgpa ?? null;
+  const completeness = stats.completeness ?? 0;
 
   return (
     <div className="space-y-8 animate-fade-in pb-12 p-6 max-w-7xl mx-auto">
@@ -104,18 +105,18 @@ export default function StudentDashboard() {
           </h1>
           <p className="text-slate-500 text-sm mt-1">
             {p?.department
-              ? `${p.department.name} • ${p.batch ? `Class of ${p.batch.year}` : ''} • Semester ${p.currentSemester || '6'}`
+              ? `${p.department.name}${p.batch ? ` • Class of ${p.batch.year}` : ''}${p.currentSemester ? ` • Semester ${p.currentSemester}` : ''}`
               : 'Track your career journey, profile readiness, and explore previous year placement insights.'}
           </p>
         </div>
 
         {/* Profile Completeness Pill */}
         <div className="bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
-          <CompletenessRing value={stats.completeness || 85} size={48} />
+          <CompletenessRing value={completeness} size={48} />
           <div>
             <div className="text-[11px] text-slate-500 font-medium">Profile Readiness</div>
             <div className="text-xs font-bold text-[#001D39]">
-              {stats.completeness || 85}% Complete
+              {completeness}% Complete
             </div>
           </div>
         </div>
@@ -238,7 +239,7 @@ export default function StudentDashboard() {
             <Card className="p-4 bg-white border border-[#BDD8E9]/70 hover:border-[#0A4174]/40 shadow-sm hover:shadow-md transition-all">
               <span className="text-xs text-slate-500 block">CGPA</span>
               <span className="text-2xl font-bold font-display text-[#001D39] mt-1 block">
-                {typeof cgpaValue === 'number' ? cgpaValue.toFixed(2) : cgpaValue}
+                {typeof cgpaValue === 'number' ? cgpaValue.toFixed(2) : 'N/A'}
               </span>
               <span className="text-[11px] text-[#0A4174] font-medium group-hover:underline">
                 View transcript →
@@ -328,10 +329,10 @@ export default function StudentDashboard() {
               </div>
             </div>
             <Badge
-              variant={cgpaValue >= 8.5 ? 'success' : cgpaValue >= 7.0 ? 'primary' : 'warning'}
+              variant={cgpaValue != null && cgpaValue >= 8.5 ? 'success' : cgpaValue != null && cgpaValue >= 7.0 ? 'primary' : 'warning'}
               size="sm"
             >
-              {cgpaValue >= 8.5 ? 'Distinction Track' : 'Good Standing'}
+              {cgpaValue == null ? 'No Records Yet' : cgpaValue >= 8.5 ? 'Distinction Track' : 'Good Standing'}
             </Badge>
           </div>
 
@@ -339,25 +340,25 @@ export default function StudentDashboard() {
             <div>
               <div className="text-[11px] text-slate-500">Cumulative CGPA</div>
               <div className="text-lg font-bold text-[#001D39] font-mono mt-0.5">
-                {typeof cgpaValue === 'number' ? cgpaValue.toFixed(2) : cgpaValue} / 10.0
+                {typeof cgpaValue === 'number' ? `${cgpaValue.toFixed(2)} / 10.0` : 'N/A'}
               </div>
             </div>
             <div>
               <div className="text-[11px] text-slate-500">Active Backlogs</div>
               <div className="text-lg font-bold text-emerald-700 font-mono mt-0.5">
-                {stats.academic?.activeBacklogs ?? 0}
+                {stats.academic?.activeBacklogs ?? p?.activeBacklogs ?? 0}
               </div>
             </div>
             <div>
               <div className="text-[11px] text-slate-500">Total Credits</div>
               <div className="text-lg font-bold text-[#0A4174] font-mono mt-0.5">
-                {stats.academic?.totalCreditsEarned ?? 132}
+                {stats.academic?.totalCreditsEarned ?? 0}
               </div>
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Department: {p?.department?.name || 'Computer Science & Engineering'}</span>
+            <span className="text-slate-500">Department: {p?.department?.name || 'Not assigned'}</span>
             <Link to="/student/academics" className="text-[#0A4174] font-medium hover:underline">
               Detailed Grades &amp; Semesters →
             </Link>
@@ -374,7 +375,7 @@ export default function StudentDashboard() {
               <div>
                 <h3 className="font-semibold text-[#001D39] text-base">Target Role &amp; Preparation</h3>
                 <p className="text-xs text-slate-500">
-                  Target: <span className="text-[#001D39] font-medium">{stats.career?.targetRole || 'Software Development Engineer'}</span>
+                  Target: <span className="text-[#001D39] font-medium">{stats.careerReadiness?.targetRole?.name || stats.career?.targetRole || 'Not selected'}</span>
                 </p>
               </div>
             </div>

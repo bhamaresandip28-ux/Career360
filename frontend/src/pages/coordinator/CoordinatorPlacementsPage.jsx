@@ -37,7 +37,7 @@ export default function CoordinatorPlacementsPage() {
       ]);
       setOutcomes(outcomesRes.data?.data?.outcomes || []);
       setStudents(rosterRes || []);
-      setCompanies(compRes.data?.data || []);
+      setCompanies(compRes.data?.data?.companies || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,7 +54,7 @@ export default function CoordinatorPlacementsPage() {
     if (companyId) {
       try {
         const res = await getJobs(companyId);
-        setJobs(res.data?.data || []);
+        setJobs(res.data?.data?.jobs || []);
       } catch (err) {
         console.error(err);
       }

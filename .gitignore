@@ -44,6 +44,12 @@ coverage/
 # ─── Vite ────────────────────────────────────────────────────────────────────
 frontend/.vite/
 
+# ─── Audit artifacts & temporary QA scripts ──────────────────────────────────
+audit-artifacts/
+run_audit.mjs
+security_probe.mjs
+playwright_audit_report.json
+
 # ─── Misc ────────────────────────────────────────────────────────────────────
 *.tsbuildinfo
 .cache/

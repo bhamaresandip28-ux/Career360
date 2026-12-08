@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // ─── Axios instance ───────────────────────────────────────────────────────────
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // Required for HTTP-only refresh cookie
@@ -87,12 +87,21 @@ api.interceptors.response.use(
       }
     }
 
+    // Handle unreachable backend / Vite proxy failure cleanly
+    const isProxyOrNetworkDown =
+      !error.response ||
+      error.code === 'ERR_NETWORK' ||
+      ((error.response.status === 500 || error.response.status >= 502) &&
+        !error.response.data?.error &&
+        !error.response.data?.message);
+
     // Extract the server error message
-    const message =
-      error.response?.data?.error?.message ||
-      error.response?.data?.message ||
-      error.message ||
-      'An unexpected error occurred.';
+    const message = isProxyOrNetworkDown
+      ? 'Unable to connect to the backend server (port 5000). Please start the backend server or run start-career360.bat.'
+      : error.response?.data?.error?.message ||
+        error.response?.data?.message ||
+        error.message ||
+        'An unexpected error occurred.';
 
     return Promise.reject(new Error(message));
   }

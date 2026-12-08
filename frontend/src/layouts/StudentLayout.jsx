@@ -49,6 +49,7 @@ const NAV_SECTIONS = [
 
 export default function StudentLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -59,11 +60,20 @@ export default function StudentLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F4F7FB]">
+      {/* Mobile Backdrop */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-[#001D39]/50 backdrop-blur-xs z-30 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
       {/* ─── Sidebar (Dark Navy #001D39) ─────────────────────────────────── */}
       <aside
         className={clsx(
-          'flex flex-col h-full bg-[#001D39] border-r border-[#0A4174]/40 transition-all duration-300 z-30 shadow-lg',
-          collapsed ? 'w-16' : 'w-64'
+          'fixed inset-y-0 left-0 md:static flex flex-col h-full bg-[#001D39] border-r border-[#0A4174]/40 transition-all duration-300 z-40 md:z-30 shadow-lg flex-shrink-0',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
+          collapsed ? 'w-64 md:w-16' : 'w-64'
         )}
       >
         {/* Logo */}
@@ -101,6 +111,7 @@ export default function StudentLayout() {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/student/dashboard'}
+                  onClick={() => setMobileOpen(false)}
                   title={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     clsx(
@@ -137,10 +148,11 @@ export default function StudentLayout() {
           </button>
         )}
 
-        {/* Collapse toggle */}
+        {/* Collapse toggle (desktop only) */}
         <button
           onClick={() => setCollapsed((c) => !c)}
-          className="flex items-center justify-center h-10 border-t border-[#0A4174]/30 text-[#BDD8E9] hover:text-white hover:bg-[#0A4174]/30 transition-colors flex-shrink-0"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden md:flex items-center justify-center h-10 border-t border-[#0A4174]/30 text-[#BDD8E9] hover:text-white hover:bg-[#0A4174]/30 transition-colors flex-shrink-0"
         >
           <svg
             className={clsx('h-4 w-4 transition-transform duration-300', collapsed && 'rotate-180')}
@@ -155,18 +167,28 @@ export default function StudentLayout() {
       </aside>
 
       {/* ─── Main Content Surface ─────────────────────────────────────────── */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         {/* Top Header (Clean White Surface) */}
-        <header className="h-16 flex items-center justify-between px-6 border-b border-slate-200 bg-white shadow-sm flex-shrink-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-sm font-semibold text-[#001D39]">Student Career Portal</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#E1EFF8] text-[#0A4174] border border-[#BDD8E9]">
+        <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-slate-200 bg-white shadow-sm flex-shrink-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-1.5 rounded-lg text-[#001D39] hover:bg-[#BDD8E9]/30 transition-colors"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+              </svg>
+            </button>
+            <h1 className="text-sm font-semibold text-[#001D39] truncate">Student Career Portal</h1>
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[#E1EFF8] text-[#0A4174] border border-[#BDD8E9]">
               Career360
             </span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-4 flex-shrink-0">
             <NotificationCenter />
-            {currentUser && <span className="text-xs font-medium text-slate-700">{currentUser.name}</span>}
+            {currentUser && <span className="hidden sm:inline text-xs font-medium text-slate-700">{currentUser.name}</span>}
             <div className="w-8 h-8 rounded-full bg-[#0A4174] flex items-center justify-center text-white text-xs font-bold shadow-sm">
               {currentUser?.name?.[0]?.toUpperCase() || 'S'}
             </div>

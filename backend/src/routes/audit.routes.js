@@ -10,6 +10,7 @@ const authorize    = require('../middleware/authorize');
 router.use(authenticate);
 router.use(authorize('ADMIN'));
 
-router.get('/', ctrl.getAuditLogs);
+router.get('/',      ctrl.getAuditLogs);
+router.get('/stats', ctrl.getAuditStats);
 
 module.exports = router;

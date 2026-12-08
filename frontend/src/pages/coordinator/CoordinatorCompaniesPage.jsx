@@ -27,7 +27,7 @@ export default function CoordinatorCompaniesPage() {
     setLoading(true);
     try {
       const res = await getCompanies();
-      setCompanies(res.data?.data || []);
+      setCompanies(res.data?.data?.companies || []);
     } catch (err) {
       console.error(err);
     } finally {

@@ -84,6 +84,11 @@ const recordOutcomeSchema = z.object({
   offerLetterUrl: z.string().url().optional().or(z.literal('')),
 });
 
+const updateRoundStatusSchema = z.object({
+  status:   RoundStatusEnum,
+  feedback: z.string().max(1000).optional(),
+});
+
 module.exports = {
   createCompanySchema,
   createJobSchema,
@@ -91,5 +96,6 @@ module.exports = {
   applyDriveSchema,
   updateApplicationStatusSchema,
   scheduleRoundSchema,
+  updateRoundStatusSchema,
   recordOutcomeSchema,
 };

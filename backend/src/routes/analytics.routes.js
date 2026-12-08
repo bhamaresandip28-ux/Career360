@@ -10,7 +10,7 @@ const authorize    = require('../middleware/authorize');
 router.use(authenticate);
 
 // Platform Overview (Admin, Coordinator, Faculty)
-router.get('/overview', ctrl.getOverview);
+router.get('/overview', authorize('ADMIN', 'PLACEMENT_COORDINATOR', 'FACULTY'), ctrl.getOverview);
 
 // Deep Placement Analytics (Placement Coordinator & Admin)
 router.get('/placement', authorize('ADMIN', 'PLACEMENT_COORDINATOR'), ctrl.getPlacement);
@@ -19,6 +19,6 @@ router.get('/placement', authorize('ADMIN', 'PLACEMENT_COORDINATOR'), ctrl.getPl
 router.get('/faculty', authorize('ADMIN', 'FACULTY'), ctrl.getFaculty);
 
 // Department Benchmarks (All authenticated staff)
-router.get('/departments', ctrl.getDepartments);
+router.get('/departments', authorize('ADMIN', 'PLACEMENT_COORDINATOR', 'FACULTY'), ctrl.getDepartments);
 
 module.exports = router;

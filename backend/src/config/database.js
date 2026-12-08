@@ -17,10 +17,10 @@ const prismaClientOptions = {
 // ─── Singleton ────────────────────────────────────────────────────────────────
 let prisma;
 
-if (process.env.NODE_ENV === 'production') {
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   prisma = new PrismaClient(prismaClientOptions);
 } else {
-  // Prevent multiple instances in development (hot-reload)
+  // Reuse singleton across hot reloads and warm serverless invocations
   if (!global.__prisma) {
     global.__prisma = new PrismaClient(prismaClientOptions);
   }

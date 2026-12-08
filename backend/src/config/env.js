@@ -13,9 +13,9 @@ const env = {
   FRONTEND_URL:  optional('FRONTEND_URL', 'http://localhost:5173'),
 
   // JWT (Phase 1)
-  JWT_SECRET:               optional('JWT_SECRET', ''),
+  JWT_SECRET:               optional('JWT_SECRET', optional('JWT_ACCESS_SECRET', '')),
   JWT_EXPIRES_IN:           optional('JWT_EXPIRES_IN', '15m'),
-  REFRESH_TOKEN_SECRET:     optional('REFRESH_TOKEN_SECRET', ''),
+  REFRESH_TOKEN_SECRET:     optional('REFRESH_TOKEN_SECRET', optional('JWT_REFRESH_SECRET', '')),
   REFRESH_TOKEN_EXPIRES_IN: optional('REFRESH_TOKEN_EXPIRES_IN', '7d'),
 
   // Rate limiting
