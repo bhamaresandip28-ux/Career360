@@ -97,7 +97,9 @@ api.interceptors.response.use(
 
     // Extract the server error message
     const message = isProxyOrNetworkDown
-      ? 'Unable to connect to the backend server (port 5000). Please start the backend server or run start-career360.bat.'
+      ? import.meta.env.DEV
+        ? 'Unable to connect to the backend server (port 5000). Please start the backend server or run start-career360.bat.'
+        : 'Unable to reach the API server. Please try again shortly.'
       : error.response?.data?.error?.message ||
         error.response?.data?.message ||
         error.message ||
