@@ -22,17 +22,7 @@ const COMPLETENESS_WEIGHTS = {
   careerPreferences:  5,  // target role set
 };
 
-async function calculateCompleteness(userId) {
-  const [profile, skills, projects, certs, internships, links, career] = await Promise.all([
-    prisma.studentProfile.findUnique({ where: { userId } }),
-    prisma.skill.count({ where: { userId } }),
-    prisma.project.count({ where: { userId } }),
-    prisma.certification.count({ where: { userId } }),
-    prisma.internship.count({ where: { userId } }),
-    prisma.professionalLink.findMany({ where: { userId } }),
-    prisma.careerPreference.findUnique({ where: { userId } }),
-  ]);
-
+function _scoreCompleteness(profile, counts, links, career) {
   let score = 0;
 
   // Basic info (20%)
@@ -50,20 +40,22 @@ async function calculateCompleteness(userId) {
   }
 
   // Skills (15%) — full if 3+
+  const skills = counts?.skills || 0;
   score += skills >= 3 ? COMPLETENESS_WEIGHTS.skills : Math.round((skills / 3) * COMPLETENESS_WEIGHTS.skills);
 
   // Projects (15%) — full if 1+
-  score += projects >= 1 ? COMPLETENESS_WEIGHTS.projects : 0;
+  score += (counts?.projects || 0) >= 1 ? COMPLETENESS_WEIGHTS.projects : 0;
 
   // Certifications (10%)
-  score += certs >= 1 ? COMPLETENESS_WEIGHTS.certifications : 0;
+  score += (counts?.certifications || 0) >= 1 ? COMPLETENESS_WEIGHTS.certifications : 0;
 
   // Internships (10%)
-  score += internships >= 1 ? COMPLETENESS_WEIGHTS.internships : 0;
+  score += (counts?.internships || 0) >= 1 ? COMPLETENESS_WEIGHTS.internships : 0;
 
   // Professional links (10%) — full if has linkedin OR github
-  const hasKey = links.some(l => ['LINKEDIN', 'GITHUB'].includes(l.platform));
-  score += hasKey ? COMPLETENESS_WEIGHTS.professionalLinks : Math.round((links.length > 0 ? 0.5 : 0) * COMPLETENESS_WEIGHTS.professionalLinks);
+  const safeLinks = links || [];
+  const hasKey = safeLinks.some(l => ['LINKEDIN', 'GITHUB'].includes(l.platform));
+  score += hasKey ? COMPLETENESS_WEIGHTS.professionalLinks : Math.round((safeLinks.length > 0 ? 0.5 : 0) * COMPLETENESS_WEIGHTS.professionalLinks);
 
   // Career preferences (5%)
   score += career?.targetRole ? COMPLETENESS_WEIGHTS.careerPreferences : 0;
@@ -71,21 +63,89 @@ async function calculateCompleteness(userId) {
   return Math.min(100, score);
 }
 
+async function calculateCompleteness(userId) {
+  const record = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      studentProfile: {
+        select: {
+          phone: true,
+          gender: true,
+          dateOfBirth: true,
+          address: true,
+          departmentId: true,
+          batchId: true,
+          currentSemester: true,
+          rollNumber: true,
+        },
+      },
+      professionalLinks: { select: { platform: true } },
+      careerPreference:  { select: { targetRole: true } },
+      _count: {
+        select: {
+          skills: true,
+          projects: true,
+          certifications: true,
+          internships: true,
+        },
+      },
+    },
+  });
+
+  if (!record) return 0;
+  return _scoreCompleteness(
+    record.studentProfile,
+    record._count,
+    record.professionalLinks,
+    record.careerPreference
+  );
+}
+
 // ─── Profile ──────────────────────────────────────────────────────────────────
 async function getProfile(userId) {
-  const [user, profile, completeness] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, name: true, email: true, role: true, status: true, createdAt: true },
-    }),
-    prisma.studentProfile.findUnique({
-      where: { userId },
-      include: { department: true, batch: true },
-    }),
-    calculateCompleteness(userId),
-  ]);
+  const record = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      createdAt: true,
+      studentProfile: {
+        include: { department: true, batch: true },
+      },
+      professionalLinks: { select: { platform: true } },
+      careerPreference:  { select: { targetRole: true } },
+      _count: {
+        select: {
+          skills: true,
+          projects: true,
+          certifications: true,
+          internships: true,
+        },
+      },
+    },
+  });
 
-  if (!user) throw AppError.notFound('User not found.');
+  if (!record) throw AppError.notFound('User not found.');
+
+  const user = {
+    id:        record.id,
+    name:      record.name,
+    email:     record.email,
+    role:      record.role,
+    status:    record.status,
+    createdAt: record.createdAt,
+  };
+  const profile = record.studentProfile;
+  const completeness = _scoreCompleteness(
+    profile,
+    record._count,
+    record.professionalLinks,
+    record.careerPreference
+  );
+
   return { user, profile, completeness };
 }
 

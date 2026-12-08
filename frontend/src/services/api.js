@@ -3,7 +3,7 @@ import axios from 'axios';
 // ─── Axios instance ───────────────────────────────────────────────────────────
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
-  timeout: 10000,
+  timeout: 25000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // Required for HTTP-only refresh cookie
 });
@@ -88,6 +88,7 @@ api.interceptors.response.use(
     }
 
     // Handle unreachable backend / Vite proxy failure cleanly
+    const isTimeout = error.code === 'ECONNABORTED';
     const isProxyOrNetworkDown =
       !error.response ||
       error.code === 'ERR_NETWORK' ||
@@ -96,7 +97,9 @@ api.interceptors.response.use(
         !error.response.data?.message);
 
     // Extract the server error message
-    const message = isProxyOrNetworkDown
+    const message = isTimeout
+      ? 'The request took too long to respond. Please try again.'
+      : isProxyOrNetworkDown
       ? import.meta.env.DEV
         ? 'Unable to connect to the backend server (port 5000). Please start the backend server or run start-career360.bat.'
         : 'Unable to reach the API server. Please try again shortly.'
